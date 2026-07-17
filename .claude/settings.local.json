@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(Start-Process \"c:\\\\git\\\\soundGenerator\\\\index.html\")",
+      "PowerShell(Start-Process \"c:\\\\git\\\\soundGenerator\\\\index.html\")",
+      "PowerShell(pip install flask sounddevice numpy --quiet 2>&1)",
+      "PowerShell(python -c \"import flask; import sounddevice; import numpy; print\\('All imports OK'\\)\")",
+      "PowerShell(python -c \"import sounddevice as sd; d = sd.query_devices\\(kind='output'\\); print\\(f'Device: {d[\\\\\"name\\\\\"]}'\\); print\\(f'Max channels: {d[\\\\\"max_output_channels\\\\\"]}'\\)\")",
+      "PowerShell(python \"c:\\\\git\\\\soundGenerator\\\\check_device.py\")",
+      "PowerShell(Start-Process python -ArgumentList \"c:\\\\git\\\\soundGenerator\\\\server.py\" -WindowStyle Normal)",
+      "PowerShell(Invoke-WebRequest -Uri http://localhost:5000/info -UseBasicParsing)",
+      "PowerShell(Start-Process \"http://localhost:5000\")"
+    ]
+  }
+}

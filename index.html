@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sound Generator</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: #0d0f1a;
+            color: #cdd6f4;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 32px 16px;
+        }
+
+        .card {
+            background: #181b2e;
+            border: 1px solid #2a2d4a;
+            border-radius: 20px;
+            padding: 36px 32px;
+            width: 100%;
+            max-width: 520px;
+            box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #89b4fa;
+            margin-bottom: 36px;
+        }
+
+        /* ── Section ── */
+        .section { margin-bottom: 28px; }
+        .section-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #6c7086;
+            margin-bottom: 12px;
+        }
+
+        /* ── Frequency ── */
+        .freq-display {
+            text-align: center;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 6px;
+        }
+        .freq-value {
+            font-size: 3rem;
+            font-weight: 800;
+            color: #89b4fa;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+            min-width: 6ch;
+            text-align: right;
+        }
+        .freq-unit {
+            font-size: 1.1rem;
+            color: #6c7086;
+            min-width: 3ch;
+        }
+
+        .freq-input-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .freq-input-row label {
+            font-size: 0.8rem;
+            color: #6c7086;
+            white-space: nowrap;
+        }
+        input[type="number"] {
+            background: #11131f;
+            border: 1px solid #2a2d4a;
+            border-radius: 8px;
+            color: #cdd6f4;
+            font-size: 0.9rem;
+            padding: 6px 10px;
+            width: 100px;
+            outline: none;
+            -moz-appearance: textfield;
+        }
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+        input[type="number"]:focus { border-color: #89b4fa; }
+
+        /* ── Range Slider ── */
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #11131f;
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #89b4fa;
+            cursor: pointer;
+            border: 3px solid #181b2e;
+            box-shadow: 0 0 0 2px #89b4fa44;
+            transition: box-shadow 0.15s;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            box-shadow: 0 0 0 5px #89b4fa44;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #89b4fa;
+            cursor: pointer;
+            border: 3px solid #181b2e;
+        }
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            color: #45475a;
+            margin-top: 6px;
+        }
+
+        /* ── Waveform ── */
+        .wave-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+        .wave-btn {
+            background: #11131f;
+            border: 1px solid #2a2d4a;
+            border-radius: 10px;
+            color: #7f849c;
+            padding: 9px 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .wave-btn:hover { border-color: #89b4fa; color: #89b4fa; }
+        .wave-btn.active { background: #89b4fa22; border-color: #89b4fa; color: #89b4fa; }
+
+        /* ── Volume ── */
+        .volume-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .vol-label {
+            font-size: 0.85rem;
+            color: #89b4fa;
+            min-width: 38px;
+            text-align: right;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ── Channels ── */
+        .speaker-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .channel-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #11131f;
+            border: 1px solid #2a2d4a;
+            border-radius: 10px;
+            padding: 11px 14px;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.15s;
+        }
+        .channel-item:hover { border-color: #89b4fa44; }
+        .channel-item.checked { background: #89b4fa18; border-color: #89b4fa88; }
+        .channel-item.full { grid-column: 1 / -1; }
+        .ch-icon { font-size: 1.1rem; }
+        .ch-name { font-size: 0.85rem; font-weight: 500; }
+        .ch-tag { font-size: 0.7rem; color: #6c7086; margin-left: auto; }
+
+        input[type="checkbox"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border: 2px solid #45475a;
+            border-radius: 5px;
+            background: transparent;
+            cursor: pointer;
+            flex-shrink: 0;
+            position: relative;
+            transition: all 0.15s;
+        }
+        input[type="checkbox"]:checked {
+            background: #89b4fa;
+            border-color: #89b4fa;
+        }
+        input[type="checkbox"]:checked::after {
+            content: '';
+            position: absolute;
+            left: 3px;
+            top: 0px;
+            width: 8px;
+            height: 12px;
+            border: 2px solid #181b2e;
+            border-top: none;
+            border-left: none;
+            transform: rotate(45deg);
+        }
+
+        /* ── Play Button ── */
+        #playBtn {
+            width: 100%;
+            padding: 18px;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #89b4fa;
+            color: #181b2e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        #playBtn:hover { transform: scale(1.02); box-shadow: 0 8px 30px #89b4fa44; }
+        #playBtn:active { transform: scale(0.98); }
+        #playBtn.playing { background: #f38ba8; color: #181b2e; }
+        #playBtn.playing:hover { box-shadow: 0 8px 30px #f38ba844; }
+
+        .play-icon { font-size: 1.1rem; }
+
+        /* ── Status ── */
+        #status {
+            text-align: center;
+            font-size: 0.75rem;
+            color: #6c7086;
+            margin-top: 14px;
+            min-height: 1rem;
+            line-height: 1.4;
+        }
+        #status.warn { color: #fab387; }
+        #status.ok { color: #a6e3a1; }
+
+        /* ── Divider ── */
+        .divider {
+            height: 1px;
+            background: #2a2d4a;
+            margin: 28px 0;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>Sound Generator</h1>
+
+    <!-- Frequency -->
+    <div class="section">
+        <div class="section-label">Frequency</div>
+        <div class="freq-display">
+            <div class="freq-value" id="freqValue">440</div>
+            <div class="freq-unit" id="freqUnit">Hz</div>
+        </div>
+        <div class="freq-input-row">
+            <label for="freqNumber">Enter Hz:</label>
+            <input type="number" id="freqNumber" min="20" max="20000" value="440">
+        </div>
+        <input type="range" id="freqSlider" min="0" max="1000" step="1" value="447">
+        <div class="slider-labels">
+            <span>20 Hz</span>
+            <span>200 Hz</span>
+            <span>2 kHz</span>
+            <span>20 kHz</span>
+        </div>
+    </div>
+
+    <!-- Waveform -->
+    <div class="section">
+        <div class="section-label">Waveform</div>
+        <div class="wave-grid">
+            <button class="wave-btn active" data-wave="sine">Sine</button>
+            <button class="wave-btn" data-wave="triangle">Triangle</button>
+            <button class="wave-btn" data-wave="square">Square</button>
+            <button class="wave-btn" data-wave="sawtooth">Sawtooth</button>
+        </div>
+    </div>
+
+    <!-- Volume -->
+    <div class="section">
+        <div class="section-label">Volume</div>
+        <div class="volume-row">
+            <input type="range" id="volSlider" min="0" max="100" value="50">
+            <div class="vol-label" id="volLabel">50%</div>
+        </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Speaker Channels -->
+    <div class="section">
+        <div class="section-label">Output Channels (7.1)</div>
+        <div class="speaker-layout">
+            <label class="channel-item" id="label-0">
+                <input type="checkbox" class="ch-cb" data-ch="0" checked>
+                <span class="ch-icon">🔊</span>
+                <span class="ch-name">Front Left</span>
+                <span class="ch-tag">FL</span>
+            </label>
+            <label class="channel-item checked" id="label-1">
+                <input type="checkbox" class="ch-cb" data-ch="1" checked>
+                <span class="ch-icon">🔊</span>
+                <span class="ch-name">Front Right</span>
+                <span class="ch-tag">FR</span>
+            </label>
+            <label class="channel-item full" id="label-2">
+                <input type="checkbox" class="ch-cb" data-ch="2">
+                <span class="ch-icon">🔔</span>
+                <span class="ch-name">Center</span>
+                <span class="ch-tag">C</span>
+            </label>
+            <label class="channel-item" id="label-6">
+                <input type="checkbox" class="ch-cb" data-ch="6">
+                <span class="ch-icon">↔️</span>
+                <span class="ch-name">Side Left</span>
+                <span class="ch-tag">SL</span>
+            </label>
+            <label class="channel-item" id="label-7">
+                <input type="checkbox" class="ch-cb" data-ch="7">
+                <span class="ch-icon">↔️</span>
+                <span class="ch-name">Side Right</span>
+                <span class="ch-tag">SR</span>
+            </label>
+            <label class="channel-item" id="label-4">
+                <input type="checkbox" class="ch-cb" data-ch="4">
+                <span class="ch-icon">🔈</span>
+                <span class="ch-name">Rear Left</span>
+                <span class="ch-tag">RL</span>
+            </label>
+            <label class="channel-item" id="label-5">
+                <input type="checkbox" class="ch-cb" data-ch="5">
+                <span class="ch-icon">🔈</span>
+                <span class="ch-name">Rear Right</span>
+                <span class="ch-tag">RR</span>
+            </label>
+            <label class="channel-item full" id="label-3">
+                <input type="checkbox" class="ch-cb" data-ch="3">
+                <span class="ch-icon">💥</span>
+                <span class="ch-name">Subwoofer</span>
+                <span class="ch-tag">LFE</span>
+            </label>
+        </div>
+    </div>
+
+    <button id="playBtn">
+        <span class="play-icon" id="playIcon">▶</span>
+        <span id="playText">Play</span>
+    </button>
+    <div id="status"></div>
+</div>
+
+<script>
+    // ── State ─────────────────────────────────────────────────────────────
+    let isPlaying = false;
+    let waveType  = 'sine';
+
+    // ── Elements ──────────────────────────────────────────────────────────
+    const freqSlider = document.getElementById('freqSlider');
+    const freqNumber = document.getElementById('freqNumber');
+    const freqValue  = document.getElementById('freqValue');
+    const freqUnit   = document.getElementById('freqUnit');
+    const volSlider  = document.getElementById('volSlider');
+    const volLabel   = document.getElementById('volLabel');
+    const playBtn    = document.getElementById('playBtn');
+    const playIcon   = document.getElementById('playIcon');
+    const playText   = document.getElementById('playText');
+    const statusEl   = document.getElementById('status');
+
+    // ── Frequency helpers ─────────────────────────────────────────────────
+    const SLIDER_MAX = 1000;
+    const F_MIN = 20, F_MAX = 20000;
+
+    function sliderToFreq(v) {
+        return F_MIN * Math.pow(F_MAX / F_MIN, v / SLIDER_MAX);
+    }
+    function freqToSlider(f) {
+        f = Math.min(Math.max(f, F_MIN), F_MAX);
+        return Math.round(Math.log(f / F_MIN) / Math.log(F_MAX / F_MIN) * SLIDER_MAX);
+    }
+    function updateFreqDisplay(freq) {
+        if (freq >= 1000) {
+            freqValue.textContent = (freq / 1000).toFixed(freq >= 10000 ? 1 : 2);
+            freqUnit.textContent = 'kHz';
+        } else {
+            freqValue.textContent = Math.round(freq);
+            freqUnit.textContent = 'Hz';
+        }
+    }
+    function currentFreq() {
+        return sliderToFreq(parseInt(freqSlider.value));
+    }
+
+    // ── Frequency slider ──────────────────────────────────────────────────
+    freqSlider.addEventListener('input', () => {
+        const freq = currentFreq();
+        updateFreqDisplay(freq);
+        freqNumber.value = Math.round(freq);
+        if (isPlaying) apiPost('/update', { frequency: freq });
+    });
+
+    freqNumber.addEventListener('input', () => {
+        const freq = parseFloat(freqNumber.value);
+        if (!isNaN(freq) && freq >= F_MIN && freq <= F_MAX) {
+            freqSlider.value = freqToSlider(freq);
+            updateFreqDisplay(freq);
+            if (isPlaying) apiPost('/update', { frequency: freq });
+        }
+    });
+    freqNumber.addEventListener('blur', () => {
+        let freq = parseFloat(freqNumber.value);
+        if (isNaN(freq)) freq = 440;
+        freq = Math.min(Math.max(freq, F_MIN), F_MAX);
+        freqNumber.value = Math.round(freq);
+        freqSlider.value = freqToSlider(freq);
+        updateFreqDisplay(freq);
+    });
+
+    // ── Volume ────────────────────────────────────────────────────────────
+    volSlider.addEventListener('input', () => {
+        volLabel.textContent = volSlider.value + '%';
+        if (isPlaying) apiPost('/update', { volume: parseInt(volSlider.value) / 100 });
+    });
+
+    // ── Waveform ──────────────────────────────────────────────────────────
+    document.querySelectorAll('.wave-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.wave-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            waveType = btn.dataset.wave;
+            if (isPlaying) apiPost('/update', { waveform: waveType });
+        });
+    });
+
+    // ── Channel checkboxes ────────────────────────────────────────────────
+    const CH_NAMES = { 0:'FL', 1:'FR', 2:'C', 3:'LFE', 4:'RL', 5:'RR', 6:'SL', 7:'SR' };
+
+    document.querySelectorAll('.ch-cb').forEach(cb => {
+        if (cb.checked) cb.closest('.channel-item').classList.add('checked');
+        cb.addEventListener('change', () => {
+            cb.closest('.channel-item').classList.toggle('checked', cb.checked);
+            if (isPlaying) apiPost('/update', { channels: getActiveChannels() });
+        });
+    });
+
+    function getActiveChannels() {
+        return Array.from(document.querySelectorAll('.ch-cb:checked'))
+            .map(cb => parseInt(cb.dataset.ch))
+            .sort((a, b) => a - b);
+    }
+
+    // ── Server communication ──────────────────────────────────────────────
+    async function apiPost(path, body) {
+        try {
+            const r = await fetch(path, {
+                method:  'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body:    JSON.stringify(body),
+            });
+            return await r.json();
+        } catch (e) {
+            setStatus('Cannot reach server.py — is it running? (python server.py)', 'warn');
+            return null;
+        }
+    }
+
+    function setStatus(msg, type = '') {
+        statusEl.textContent = msg;
+        statusEl.className = type;
+    }
+
+    // ── Play / Stop ───────────────────────────────────────────────────────
+    playBtn.addEventListener('click', async () => {
+        if (isPlaying) {
+            await apiPost('/stop', {});
+            isPlaying = false;
+            playBtn.classList.remove('playing');
+            playIcon.textContent = '▶';
+            playText.textContent = 'Play';
+            setStatus('');
+            return;
+        }
+
+        const channels = getActiveChannels();
+        if (channels.length === 0) {
+            setStatus('Select at least one output channel.', 'warn');
+            return;
+        }
+
+        const result = await apiPost('/play', {
+            frequency: currentFreq(),
+            volume:    parseInt(volSlider.value) / 100,
+            channels:  channels,
+            waveform:  waveType,
+        });
+
+        if (!result) return;
+
+        isPlaying = true;
+        playBtn.classList.add('playing');
+        playIcon.textContent = '⏹';
+        playText.textContent = 'Stop';
+
+        const chLabels = channels.map(c => CH_NAMES[c] || `Ch${c}`).join(', ');
+        const devCh    = result.device_channels ?? '?';
+        const warn     = devCh < Math.max(...channels) + 1;
+        setStatus(
+            `Playing on: ${chLabels}  |  Device: ${devCh} ch`,
+            warn ? 'warn' : 'ok'
+        );
+    });
+
+    // ── Init ──────────────────────────────────────────────────────────────
+    (function init() {
+        const initFreq = 440;
+        freqSlider.value = freqToSlider(initFreq);
+        freqNumber.value = initFreq;
+        updateFreqDisplay(initFreq);
+
+        // Show device info in status bar on load
+        fetch('/info').then(r => r.json()).then(d => {
+            setStatus(`Device: ${d.device}  |  ${d.channels} channels available`);
+        }).catch(() => {
+            setStatus('Start server.py to enable surround sound output', 'warn');
+        });
+    })();
+</script>
+</body>
+</html>
